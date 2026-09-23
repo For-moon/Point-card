@@ -71,11 +71,6 @@
   button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
   button.primary{background:var(--ink);color:var(--paper);}
   button.primary:hover{background:var(--ink-soft);}
-  button.icon{
-    border-color:var(--empty);
-    color:var(--ink-soft);
-    padding:9px 12px;
-  }
   #status{
     font-size:12px;
     color:var(--ink-soft);
@@ -246,37 +241,6 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
-  .modal-backdrop{
-    position:fixed;inset:0;
-    background:rgba(31,61,59,.35);
-    display:none;
-    align-items:center;justify-content:center;
-    z-index:900;
-  }
-  .modal-backdrop.show{display:flex;}
-  .modal{
-    background:var(--paper);
-    border-radius:var(--radius);
-    padding:24px;
-    width:min(420px,90vw);
-    border:1px solid var(--ink);
-  }
-  .modal h2{font-family:'Fraunces',serif;margin:0 0 4px;font-size:20px;}
-  .modal p{font-size:13px;color:var(--ink-soft);margin-top:0;}
-  .modal label{display:block;font-size:12px;color:var(--ink-soft);margin:14px 0 4px;}
-  .modal input{
-    width:100%;
-    padding:9px 10px;
-    border:1px solid var(--empty);
-    border-radius:8px;
-    font-family:inherit;
-    font-size:14px;
-    background:var(--paper);
-    color:var(--text);
-  }
-  .modal input:focus{outline:none;border-color:var(--gold);}
-  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
-
   @media (max-width:560px){
     .card{flex-direction:column;}
     .divider{display:none;}
@@ -293,7 +257,6 @@
   <h1>Thẻ Tích Điểm</h1>
   <div class="toolbar">
     <span id="status">Chưa đồng bộ</span>
-    <button class="icon" id="settingsBtn" title="Cài đặt kết nối" aria-label="Cài đặt kết nối">⚙</button>
     <button id="newCardBtn">+ Thẻ mới</button>
     <button class="primary" id="saveBtn">Lưu dữ liệu</button>
   </div>
@@ -317,21 +280,6 @@
 </div>
 
 <div class="toast" id="toast"></div>
-
-<div class="modal-backdrop" id="modalBackdrop">
-  <div class="modal">
-    <h2>Kết nối lưu trữ</h2>
-    <p>Dán địa chỉ Cloudflare Worker và mã bí mật (token) đã tạo khi triển khai Worker.</p>
-    <label for="cfgUrl">Worker URL</label>
-    <input id="cfgUrl" placeholder="https://point-card-api.ten-ban.workers.dev">
-    <label for="cfgToken">Token</label>
-    <input id="cfgToken" type="password" placeholder="Mã bí mật của bạn">
-    <div class="modal-actions">
-      <button class="icon" id="cfgCancel">Đóng</button>
-      <button class="primary" id="cfgSave">Lưu cài đặt</button>
-    </div>
-  </div>
-</div>
 
 <script>
 (function(){
@@ -358,7 +306,7 @@
 
   // ---------- storage ----------
   var LOCAL_KEY = "pc_data";
-  var CFG_KEY = "pc_config";
+  var WORKER_URL = "https://point-card-api.gyther102.workers.dev";
 
   function loadLocal(){
     try{ return JSON.parse(localStorage.getItem(LOCAL_KEY)) || { cards: [] }; }
@@ -366,13 +314,6 @@
   }
   function saveLocal(data){
     localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
-  }
-  function loadConfig(){
-    try{ return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; }
-    catch(e){ return {}; }
-  }
-  function saveConfig(cfg){
-    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
   }
 
   var state = loadLocal();
@@ -467,9 +408,9 @@
             e.stopPropagation();
             if(card.completed) return;
             var next;
-            if(fill === 0) next = slotVal;
-            else if(fill === 1 && card.points === slotVal) next = slotVal - 0.5;
-            else next = slotVal - 0.5 === card.points ? slotVal - 1 : slotVal;
+            if(fill === 0) next = slotVal - 0.5;       // bấm lần 1: nửa điểm
+            else if(fill === 0.5) next = slotVal;       // bấm lần 2: đầy điểm
+            else next = slotVal - 1;                    // bấm lần 3: bỏ về trống
             setPoints(card, next);
           });
         })(card, slotVal, fill);
@@ -608,16 +549,10 @@
   });
 
   document.getElementById("saveBtn").addEventListener("click", function(){
-    var cfg = loadConfig();
-    if(!cfg.workerUrl || !cfg.token){
-      toast("Chưa cài đặt kết nối lưu trữ.");
-      openModal();
-      return;
-    }
     setStatus("Đang lưu...");
-    fetch(cfg.workerUrl.replace(/\/$/, "") + "/data", {
+    fetch(WORKER_URL.replace(/\/$/, "") + "/data", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.token },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(state)
     }).then(function(res){
       if(!res.ok) throw new Error("HTTP " + res.status);
@@ -630,36 +565,10 @@
     });
   });
 
-  // ---------- settings modal ----------
-  var backdrop = document.getElementById("modalBackdrop");
-  function openModal(){
-    var cfg = loadConfig();
-    document.getElementById("cfgUrl").value = cfg.workerUrl || "";
-    document.getElementById("cfgToken").value = cfg.token || "";
-    backdrop.classList.add("show");
-  }
-  function closeModal(){ backdrop.classList.remove("show"); }
-  document.getElementById("settingsBtn").addEventListener("click", openModal);
-  document.getElementById("cfgCancel").addEventListener("click", closeModal);
-  backdrop.addEventListener("click", function(e){ if(e.target === backdrop) closeModal(); });
-  document.getElementById("cfgSave").addEventListener("click", function(){
-    saveConfig({
-      workerUrl: document.getElementById("cfgUrl").value.trim(),
-      token: document.getElementById("cfgToken").value.trim()
-    });
-    closeModal();
-    toast("Đã lưu cài đặt kết nối.");
-    fetchRemote();
-  });
-
   // ---------- initial load from R2 ----------
   function fetchRemote(){
-    var cfg = loadConfig();
-    if(!cfg.workerUrl || !cfg.token) return;
     setStatus("Đang tải...");
-    fetch(cfg.workerUrl.replace(/\/$/, "") + "/data", {
-      headers: { "Authorization": "Bearer " + cfg.token }
-    }).then(function(res){
+    fetch(WORKER_URL.replace(/\/$/, "") + "/data").then(function(res){
       if(!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     }).then(function(data){
