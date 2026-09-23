@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thẻ Tích Điểm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1F3D3B;
+    --ink-soft:#3C5654;
+    --paper:#FAF6EC;
+    --paper-dim:#F1EADA;
+    --gold:#C9971C;
+    --gold-soft:#E9C767;
+    --empty:#C8BFA8;
+    --text:#262220;
+    --redeem:#B0472A;
+    --redeem-dark:#8F3821;
+    --ok:#3C6E52;
+    --shadow: 0 1px 0 rgba(31,61,59,.06);
+    --radius: 18px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper-dim);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:120px;
+  }
+  header{
+    padding:28px 20px 18px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    max-width:980px;
+    margin:0 auto;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(26px,4vw,34px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .toolbar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  button{
+    font-family:inherit;
+    font-size:14px;
+    cursor:pointer;
+    border-radius:999px;
+    border:1px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    padding:9px 16px;
+    transition:background .15s ease, color .15s ease, transform .1s ease;
+  }
+  button:hover{background:var(--ink);color:var(--paper);}
+  button:active{transform:scale(.97);}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  button.primary{background:var(--ink);color:var(--paper);}
+  button.primary:hover{background:var(--ink-soft);}
+  button.icon{
+    border-color:var(--empty);
+    color:var(--ink-soft);
+    padding:9px 12px;
+  }
+  #status{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-left:2px;
+  }
+
+  main{max-width:980px;margin:0 auto;padding:0 20px;}
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--ink);
+    border-radius:var(--radius);
+    margin-bottom:22px;
+    position:relative;
+    display:flex;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    outline:2px solid transparent;
+    outline-offset:3px;
+    transition:outline-color .15s ease;
+  }
+  .card.selected{outline-color:var(--gold);}
+  .card.dragover{background:var(--paper-dim);}
+  .card.completed{opacity:.92;}
+
+  .card-ribbon{
+    position:absolute;
+    top:12px;
+    left:16px;
+    font-size:11px;
+    letter-spacing:.02em;
+    color:var(--ink-soft);
+  }
+
+  .card-left{
+    flex:1 1 55%;
+    padding:42px 20px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .slots{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+    max-width:280px;
+  }
+  .slot{
+    background:none;
+    border:none;
+    padding:0;
+    border-radius:50%;
+    aspect-ratio:1;
+    display:block;
+  }
+  .slot:hover{background:none;}
+  .slot svg{width:100%;height:100%;display:block;}
+  .ring{fill:none;stroke:var(--empty);stroke-width:1.4;}
+  .star-bg{fill:var(--paper-dim);}
+  .star-fill{fill:var(--gold);}
+  .fillclip{clip-path:inset(0 calc((1 - var(--fill,0)) * 100%) 0 0);}
+  .slot.full .ring{stroke:var(--gold);}
+
+  .progress{font-family:'Fraunces',serif;font-size:15px;color:var(--ink-soft);}
+  .progress b{color:var(--ink);font-size:20px;}
+
+  .divider{
+    width:0;
+    border-left:2px dashed var(--empty);
+    margin:16px 0;
+  }
+
+  .card-right{
+    flex:1 1 45%;
+    padding:42px 20px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .card-right label{font-size:12px;color:var(--ink-soft);}
+  .reward-input{
+    font-family:'Fraunces',serif;
+    font-size:17px;
+    border:none;
+    border-bottom:1px solid var(--empty);
+    background:transparent;
+    padding:4px 2px 8px;
+    color:var(--text);
+  }
+  .reward-input:focus{outline:none;border-color:var(--gold);}
+  .reward-input::placeholder{color:var(--empty);font-style:italic;}
+
+  .redeem-btn{
+    margin-top:auto;
+    align-self:flex-start;
+    background:var(--redeem);
+    border-color:var(--redeem);
+    color:var(--paper);
+  }
+  .redeem-btn:hover{background:var(--redeem-dark);border-color:var(--redeem-dark);}
+  .redeem-btn[disabled]{
+    background:none;
+    color:var(--ok);
+    border-color:var(--ok);
+    cursor:default;
+  }
+  .redeem-btn[disabled]:hover{background:none;color:var(--ok);}
+
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+    font-family:'Fraunces',serif;
+    font-size:18px;
+  }
+
+  .tray{
+    position:fixed;
+    left:0;right:0;bottom:0;
+    background:var(--ink);
+    padding:14px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .tray-label{color:var(--paper);opacity:.7;font-size:12px;margin-right:4px;}
+  .token{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--paper);
+    border-radius:999px;
+    padding:7px 14px 7px 7px;
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    border:1px solid var(--paper);
+  }
+  .token:active{cursor:grabbing;}
+  .token svg{width:28px;height:28px;}
+  .token span{font-family:'Fraunces',serif;font-size:14px;color:var(--text);}
+  .token.dragging{opacity:.3;}
+
+  .ghost{
+    position:fixed;
+    pointer-events:none;
+    width:44px;height:44px;
+    z-index:999;
+    transform:translate(-50%,-50%);
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));
+  }
+
+  .toast{
+    position:fixed;
+    top:16px;left:50%;
+    transform:translateX(-50%) translateY(-10px);
+    background:var(--ink);
+    color:var(--paper);
+    padding:10px 18px;
+    border-radius:999px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:1000;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .modal-backdrop{
+    position:fixed;inset:0;
+    background:rgba(31,61,59,.35);
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:900;
+  }
+  .modal-backdrop.show{display:flex;}
+  .modal{
+    background:var(--paper);
+    border-radius:var(--radius);
+    padding:24px;
+    width:min(420px,90vw);
+    border:1px solid var(--ink);
+  }
+  .modal h2{font-family:'Fraunces',serif;margin:0 0 4px;font-size:20px;}
+  .modal p{font-size:13px;color:var(--ink-soft);margin-top:0;}
+  .modal label{display:block;font-size:12px;color:var(--ink-soft);margin:14px 0 4px;}
+  .modal input{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--empty);
+    border-radius:8px;
+    font-family:inherit;
+    font-size:14px;
+    background:var(--paper);
+    color:var(--text);
+  }
+  .modal input:focus{outline:none;border-color:var(--gold);}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
+
+  @media (max-width:560px){
+    .card{flex-direction:column;}
+    .divider{display:none;}
+    .card-right{border-top:2px dashed var(--empty);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Thẻ Tích Điểm</h1>
+  <div class="toolbar">
+    <span id="status">Chưa đồng bộ</span>
+    <button class="icon" id="settingsBtn" title="Cài đặt kết nối" aria-label="Cài đặt kết nối">⚙</button>
+    <button id="newCardBtn">+ Thẻ mới</button>
+    <button class="primary" id="saveBtn">Lưu dữ liệu</button>
+  </div>
+</header>
+
+<main id="cards"></main>
+
+<div class="tray">
+  <span class="tray-label">Kéo vào thẻ để cộng điểm — hoặc chọn thẻ rồi bấm</span>
+  <div class="token" data-value="1" tabindex="0">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" class="ring" style="stroke:var(--gold-soft)"/><path class="star-fill" id="tokenStar1"/></svg>
+    <span>+1 điểm</span>
+  </div>
+  <div class="token" data-value="0.5" tabindex="0">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" class="ring" style="stroke:var(--gold-soft)"/>
+      <path class="star-bg" style="fill:var(--paper)" id="tokenStarBg"/>
+      <g class="fillclip" style="--fill:.5"><path class="star-fill" id="tokenStar05"/></g>
+    </svg>
+    <span>+0.5 điểm</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2>Kết nối lưu trữ</h2>
+    <p>Dán địa chỉ Cloudflare Worker và mã bí mật (token) đã tạo khi triển khai Worker.</p>
+    <label for="cfgUrl">Worker URL</label>
+    <input id="cfgUrl" placeholder="https://point-card-api.ten-ban.workers.dev">
+    <label for="cfgToken">Token</label>
+    <input id="cfgToken" type="password" placeholder="Mã bí mật của bạn">
+    <div class="modal-actions">
+      <button class="icon" id="cfgCancel">Đóng</button>
+      <button class="primary" id="cfgSave">Lưu cài đặt</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- star path ----------
+  function starPath(outer, inner, points){
+    points = points || 8;
+    var step = Math.PI / points, d = "";
+    for(var i=0;i<points*2;i++){
+      var r = (i%2===0) ? outer : inner;
+      var angle = i*step - Math.PI/2;
+      var x = 20 + r*Math.cos(angle);
+      var y = 20 + r*Math.sin(angle);
+      d += (i===0?"M":"L") + x.toFixed(2) + "," + y.toFixed(2) + " ";
+    }
+    return d + "Z";
+  }
+  var STAR_D = starPath(15, 6.2);
+
+  document.querySelectorAll("#tokenStar1,#tokenStar05,#tokenStarBg").forEach(function(el){
+    el.setAttribute("d", STAR_D);
+  });
+
+  // ---------- storage ----------
+  var LOCAL_KEY = "pc_data";
+  var CFG_KEY = "pc_config";
+
+  function loadLocal(){
+    try{ return JSON.parse(localStorage.getItem(LOCAL_KEY)) || { cards: [] }; }
+    catch(e){ return { cards: [] }; }
+  }
+  function saveLocal(data){
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
+  }
+  function loadConfig(){
+    try{ return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; }
+    catch(e){ return {}; }
+  }
+  function saveConfig(cfg){
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  }
+
+  var state = loadLocal();
+  var selectedCardId = null;
+
+  // ---------- toast ----------
+  var toastEl = document.getElementById("toast");
+  var toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+
+  var statusEl = document.getElementById("status");
+  function setStatus(text){ statusEl.textContent = text; }
+
+  // ---------- card model helpers ----------
+  function newCard(){
+    return {
+      id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+      points: 0,
+      reward: "",
+      completed: false,
+      redeemed: false,
+      createdAt: new Date().toISOString()
+    };
+  }
+
+  function clampPoints(p){
+    p = Math.round(p*2)/2;
+    return Math.max(0, Math.min(10, p));
+  }
+
+  function setPoints(card, value){
+    var before = card.points;
+    card.points = clampPoints(value);
+    if(card.points >= 10 && !card.completed){
+      card.completed = true;
+      card.completedAt = new Date().toISOString();
+      state.cards.push(newCard());
+      toast("🎉 Đủ 10 điểm! Đã tạo thẻ mới.");
+    }
+    if(card.points !== before){ saveLocal(state); render(); }
+  }
+
+  // ---------- rendering ----------
+  var cardsEl = document.getElementById("cards");
+
+  function slotSvg(fillLevel, isFull){
+    return '<svg viewBox="0 0 40 40">' +
+      '<circle cx="20" cy="20" r="18" class="ring"></circle>' +
+      '<path class="star-bg" d="'+STAR_D+'"></path>' +
+      '<g class="fillclip" style="--fill:'+fillLevel+'"><path class="star-fill" d="'+STAR_D+'"></path></g>' +
+      '</svg>';
+  }
+
+  function render(){
+    cardsEl.innerHTML = "";
+    if(state.cards.length === 0){
+      cardsEl.innerHTML = '<div class="empty-state">Chưa có thẻ nào. Bấm "+ Thẻ mới" để bắt đầu.</div>';
+      return;
+    }
+    state.cards.forEach(function(card, idx){
+      var wrap = document.createElement("div");
+      wrap.className = "card" + (card.completed ? " completed" : "") + (card.id === selectedCardId ? " selected" : "");
+      wrap.dataset.id = card.id;
+
+      var date = new Date(card.createdAt).toLocaleDateString("vi-VN");
+      var ribbon = document.createElement("div");
+      ribbon.className = "card-ribbon";
+      ribbon.textContent = "Thẻ #" + (idx+1) + " · " + date;
+      wrap.appendChild(ribbon);
+
+      var left = document.createElement("div");
+      left.className = "card-left";
+      var slots = document.createElement("div");
+      slots.className = "slots";
+      for(var i=0;i<10;i++){
+        var slotVal = i+1;
+        var fill = 0;
+        if(card.points >= slotVal) fill = 1;
+        else if(card.points >= slotVal-0.5) fill = 0.5;
+        var btn = document.createElement("button");
+        btn.className = "slot" + (fill===1 ? " full" : "");
+        btn.type = "button";
+        btn.setAttribute("aria-label", "Điểm " + slotVal + (fill===1?" (đã đạt)":""));
+        btn.innerHTML = slotSvg(fill, fill===1);
+        (function(card, slotVal, fill){
+          btn.addEventListener("click", function(e){
+            e.stopPropagation();
+            if(card.completed) return;
+            var next;
+            if(fill === 0) next = slotVal;
+            else if(fill === 1 && card.points === slotVal) next = slotVal - 0.5;
+            else next = slotVal - 0.5 === card.points ? slotVal - 1 : slotVal;
+            setPoints(card, next);
+          });
+        })(card, slotVal, fill);
+        slots.appendChild(btn);
+      }
+      left.appendChild(slots);
+      var progress = document.createElement("div");
+      progress.className = "progress";
+      progress.innerHTML = "<b>" + card.points.toString().replace(".", ",") + "</b> / 10 điểm";
+      left.appendChild(progress);
+      wrap.appendChild(left);
+
+      var divider = document.createElement("div");
+      divider.className = "divider";
+      wrap.appendChild(divider);
+
+      var right = document.createElement("div");
+      right.className = "card-right";
+      var label = document.createElement("label");
+      label.textContent = "Phần quà";
+      right.appendChild(label);
+      var input = document.createElement("input");
+      input.className = "reward-input";
+      input.placeholder = "Ghi phần quà cho thẻ này...";
+      input.value = card.reward || "";
+      input.addEventListener("input", function(){
+        card.reward = input.value;
+        saveLocal(state);
+      });
+      right.appendChild(input);
+
+      if(card.completed){
+        var redeemBtn = document.createElement("button");
+        redeemBtn.className = "redeem-btn";
+        if(card.redeemed){
+          redeemBtn.textContent = "✓ Đã đổi thưởng";
+          redeemBtn.disabled = true;
+        } else {
+          redeemBtn.textContent = "Đổi thưởng";
+          redeemBtn.addEventListener("click", function(e){
+            e.stopPropagation();
+            card.redeemed = true;
+            saveLocal(state);
+            render();
+            toast("Đã đổi thưởng cho thẻ #" + (idx+1));
+          });
+        }
+        right.appendChild(redeemBtn);
+      }
+      wrap.appendChild(right);
+
+      wrap.addEventListener("click", function(){
+        if(card.completed) return;
+        selectedCardId = card.id;
+        render();
+      });
+
+      cardsEl.appendChild(wrap);
+    });
+  }
+
+  // ---------- drag & drop (pointer events, mouse+touch) ----------
+  var ghost = null;
+  var dragToken = null;
+  var dragStart = null;
+  var DRAG_THRESHOLD = 6;
+
+  document.querySelectorAll(".token").forEach(function(tokenEl){
+    tokenEl.addEventListener("pointerdown", function(e){
+      dragToken = tokenEl;
+      dragStart = { x: e.clientX, y: e.clientY, moved: false };
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp, { once: true });
+    });
+    tokenEl.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        addFromToken(tokenEl);
+      }
+    });
+  });
+
+  function onPointerMove(e){
+    if(!dragToken) return;
+    var dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+    if(!dragStart.moved && Math.hypot(dx,dy) > DRAG_THRESHOLD){
+      dragStart.moved = true;
+      dragToken.classList.add("dragging");
+      ghost = document.createElement("div");
+      ghost.className = "ghost";
+      ghost.innerHTML = dragToken.querySelector("svg").outerHTML;
+      document.body.appendChild(ghost);
+    }
+    if(dragStart.moved && ghost){
+      ghost.style.left = e.clientX + "px";
+      ghost.style.top = e.clientY + "px";
+      document.querySelectorAll(".card").forEach(function(c){ c.classList.remove("dragover"); });
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var cardEl = el && el.closest(".card:not(.completed)");
+      if(cardEl) cardEl.classList.add("dragover");
+    }
+  }
+
+  function onPointerUp(e){
+    window.removeEventListener("pointermove", onPointerMove);
+    if(dragToken){
+      dragToken.classList.remove("dragging");
+      if(dragStart.moved){
+        var el = document.elementFromPoint(e.clientX, e.clientY);
+        var cardEl = el && el.closest(".card:not(.completed)");
+        document.querySelectorAll(".card").forEach(function(c){ c.classList.remove("dragover"); });
+        if(cardEl){
+          var card = state.cards.find(function(c){ return c.id === cardEl.dataset.id; });
+          if(card) setPoints(card, card.points + parseFloat(dragToken.dataset.value));
+        }
+      } else {
+        addFromToken(dragToken);
+      }
+      if(ghost){ ghost.remove(); ghost = null; }
+    }
+    dragToken = null;
+  }
+
+  function addFromToken(tokenEl){
+    if(!selectedCardId){ toast("Chọn một thẻ trước, rồi bấm token."); return; }
+    var card = state.cards.find(function(c){ return c.id === selectedCardId; });
+    if(!card || card.completed){ toast("Thẻ này đã đủ điểm."); return; }
+    setPoints(card, card.points + parseFloat(tokenEl.dataset.value));
+  }
+
+  // ---------- toolbar actions ----------
+  document.getElementById("newCardBtn").addEventListener("click", function(){
+    state.cards.push(newCard());
+    saveLocal(state);
+    render();
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", function(){
+    var cfg = loadConfig();
+    if(!cfg.workerUrl || !cfg.token){
+      toast("Chưa cài đặt kết nối lưu trữ.");
+      openModal();
+      return;
+    }
+    setStatus("Đang lưu...");
+    fetch(cfg.workerUrl.replace(/\/$/, "") + "/data", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.token },
+      body: JSON.stringify(state)
+    }).then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      var now = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      setStatus("Đã lưu lúc " + now);
+      toast("Đã lưu dữ liệu lên R2.");
+    }).catch(function(err){
+      setStatus("Lỗi khi lưu");
+      toast("Không lưu được: " + err.message);
+    });
+  });
+
+  // ---------- settings modal ----------
+  var backdrop = document.getElementById("modalBackdrop");
+  function openModal(){
+    var cfg = loadConfig();
+    document.getElementById("cfgUrl").value = cfg.workerUrl || "";
+    document.getElementById("cfgToken").value = cfg.token || "";
+    backdrop.classList.add("show");
+  }
+  function closeModal(){ backdrop.classList.remove("show"); }
+  document.getElementById("settingsBtn").addEventListener("click", openModal);
+  document.getElementById("cfgCancel").addEventListener("click", closeModal);
+  backdrop.addEventListener("click", function(e){ if(e.target === backdrop) closeModal(); });
+  document.getElementById("cfgSave").addEventListener("click", function(){
+    saveConfig({
+      workerUrl: document.getElementById("cfgUrl").value.trim(),
+      token: document.getElementById("cfgToken").value.trim()
+    });
+    closeModal();
+    toast("Đã lưu cài đặt kết nối.");
+    fetchRemote();
+  });
+
+  // ---------- initial load from R2 ----------
+  function fetchRemote(){
+    var cfg = loadConfig();
+    if(!cfg.workerUrl || !cfg.token) return;
+    setStatus("Đang tải...");
+    fetch(cfg.workerUrl.replace(/\/$/, "") + "/data", {
+      headers: { "Authorization": "Bearer " + cfg.token }
+    }).then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function(data){
+      if(data && Array.isArray(data.cards)){
+        state = data;
+        saveLocal(state);
+        render();
+      }
+      setStatus("Đã đồng bộ");
+    }).catch(function(){
+      setStatus("Dùng dữ liệu cục bộ");
+    });
+  }
+
+  render();
+  fetchRemote();
+})();
+</script>
+</body>
+</html>
